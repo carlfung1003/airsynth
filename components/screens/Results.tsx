@@ -2,7 +2,6 @@
 
 import { ArrowCounterClockwiseIcon, ListIcon } from "@phosphor-icons/react";
 import type { Song } from "@/lib/songs";
-import { ART, coverFor } from "@/lib/art";
 import {
   accuracyOf,
   gradeFor,
@@ -40,23 +39,14 @@ export function Results({ result, onRetry, onSetlist }: { result: RunResult; onR
   const fc = isFullCombo(stats);
   return (
     <main className="as-results">
-      <div className="as-backdrop as-backdrop-dim" aria-hidden>
-        <picture>
-          <img src={ART.keys} alt="" decoding="async" />
-        </picture>
-      </div>
       <section className="as-results-card" aria-label="Results">
         <header className="as-results-song">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverFor(song.id, "small")} alt="" width={64} height={64} />
-          <div>
-            <h2>{song.title}</h2>
-            <p>
-              {song.artist}
-              {result.tempo < 1 ? `, ${Math.round(result.tempo * 100)}% speed` : ""}
-              {result.short ? ", to first chorus" : ""}
-            </p>
-          </div>
+          <h2>{song.title}</h2>
+          <p>
+            {song.artist}
+            {result.tempo < 1 ? `, ${Math.round(result.tempo * 100)}% speed` : ""}
+            {result.short ? ", to first chorus" : ""}
+          </p>
         </header>
 
         <div className="as-results-main">
@@ -148,6 +138,14 @@ function Timing({ result }: { result: RunResult }) {
           />
         ))}
       </div>
+      <ul className="as-strip-key" aria-hidden>
+        {(["perfect", "great", "good", "miss"] as const).map((g) => (
+          <li key={g}>
+            <i data-grade={g} />
+            {g[0].toUpperCase() + g.slice(1)}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

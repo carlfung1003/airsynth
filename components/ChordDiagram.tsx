@@ -70,45 +70,33 @@ function PianoDiagram({ slot }: { slot: ChordSlot }) {
       {WHITE_PCS.map((pc, i) => {
         const active = pcs.has(pc);
         const isRoot = pc === root;
-        const fill = isRoot
-          ? "#ea5236"
-          : active
-            ? "#f0b3a5"
-            : "#e8e5de";
         return (
           <rect
             key={`w${pc}`}
-            x={i * WKW}
-            y={0}
+            className="as-kb-white"
+            data-tone={isRoot ? "root" : active ? "chord" : undefined}
+            x={i * WKW + 0.25}
+            y={0.25}
             width={WKW - 0.5}
-            height={WKH}
+            height={WKH - 0.5}
             rx={1}
-            fill={fill}
-            stroke="rgba(11,12,14,0.6)"
-            strokeWidth={0.4}
           />
         );
       })}
       {BLACK_PCS.map((pc) => {
         const active = pcs.has(pc);
         const isRoot = pc === root;
-        const fill = isRoot
-          ? "#ea5236"
-          : active
-            ? "#a9412b"
-            : "#17191c";
         const x = BLACK_X[pc] * WKW;
         return (
           <rect
             key={`b${pc}`}
+            className="as-kb-black"
+            data-tone={isRoot ? "root" : active ? "chord" : undefined}
             x={x}
-            y={0}
+            y={0.25}
             width={BKW}
             height={BKH}
             rx={1}
-            fill={fill}
-            stroke="rgba(0,0,0,0.7)"
-            strokeWidth={0.4}
           />
         );
       })}
@@ -158,7 +146,7 @@ function FretboardDiagram({
           x2={x(s)}
           y1={PAD_TOP}
           y2={PAD_TOP + FRET_SPACING * numFrets}
-          stroke="rgba(236,235,231,0.7)"
+          className="as-fb-line"
           strokeWidth={s === 0 || s === 5 ? 1.2 : 0.9}
         />
       ))}
@@ -170,7 +158,7 @@ function FretboardDiagram({
           x2={x(5)}
           y1={PAD_TOP + f * FRET_SPACING}
           y2={PAD_TOP + f * FRET_SPACING}
-          stroke="rgba(236,235,231,0.6)"
+          className="as-fb-line"
           strokeWidth={f === 0 && startFret === 1 ? 2.5 : 0.7}
         />
       ))}
@@ -180,9 +168,8 @@ function FretboardDiagram({
           x={x(0) - 6}
           y={PAD_TOP + FRET_SPACING * 0.7}
           textAnchor="end"
-          fill="rgba(236,235,231,0.6)"
+          className="as-fb-text"
           fontSize={9}
-          fontFamily="monospace"
         >
           {startFret}
         </text>
@@ -195,9 +182,7 @@ function FretboardDiagram({
           width={STRING_SPACING * 5 + 6}
           height={6}
           rx={3}
-          fill="rgba(234,82,54,0.55)"
-          stroke="rgba(234,82,54,0.9)"
-          strokeWidth={0.5}
+          className="as-fb-barre"
         />
       )}
       {/* Open / muted indicators above the nut */}
@@ -209,8 +194,7 @@ function FretboardDiagram({
               cx={x(s)}
               cy={PAD_TOP - 5}
               r={3}
-              fill="none"
-              stroke="rgba(236,235,231,0.75)"
+              className="as-fb-open"
               strokeWidth={1}
             />
           );
@@ -222,9 +206,8 @@ function FretboardDiagram({
               x={x(s)}
               y={PAD_TOP - 2}
               textAnchor="middle"
-              fill="rgba(236,235,231,0.55)"
+              className="as-fb-text"
               fontSize={8}
-              fontFamily="monospace"
             >
               ×
             </text>
@@ -245,9 +228,7 @@ function FretboardDiagram({
             cx={x(s)}
             cy={yFret(f) - FRET_SPACING / 2}
             r={4}
-            fill="#ea5236"
-            stroke="rgba(11,12,14,0.85)"
-            strokeWidth={0.6}
+            className="as-fb-dot"
           />
         );
       })}

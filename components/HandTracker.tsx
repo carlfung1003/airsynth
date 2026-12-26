@@ -258,8 +258,8 @@ const HandTracker = forwardRef<HandTrackerHandle, {
       const hand = lm[i];
       const label = handednesses[i]?.[0]?.categoryName ?? "Right";
       const isLeftHand = label === "Left";
-      const lineColor = isLeftHand ? "rgba(236, 235, 231, 0.75)" : "rgba(234, 82, 54, 0.9)";
-      const tipColor = isLeftHand ? "#ecebe7" : "#ea5236";
+      const lineColor = isLeftHand ? "rgba(250, 250, 248, 0.8)" : "rgba(255, 106, 61, 0.95)";
+      const tipColor = isLeftHand ? "#fafaf8" : "#ff6a3d";
 
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = lineColor;

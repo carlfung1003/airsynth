@@ -76,27 +76,10 @@ const RETOUCH = {
   ],
 };
 
-const PLATES = [
-  {
-    name: "stage-wide",
-    out: [
-      { file: "stage-wide.webp", width: 2400, quality: 78 },
-      { file: "stage-wide-1280.webp", width: 1280, quality: 76 },
-    ],
-  },
-  { name: "stage-tall", out: [{ file: "stage-tall.webp", width: 1080, quality: 78 }] },
-  { name: "keys", out: [{ file: "keys.webp", width: 1920, quality: 76 }] },
-  ...SONGS.map((id) => ({
-    name: `cover-${id}`,
-    // uniform 2% inset on every cover: removes the simulated film-rebate edge the
-    // generator sometimes adds, and keeps all ten framed identically
-    inset: 0.02,
-    out: [
-      { file: `covers/${id}.webp`, width: 720, quality: 80 },
-      { file: `covers/${id}-360.webp`, width: 360, quality: 78 },
-    ],
-  })),
-];
+// KAN-407: the app no longer ships photographic plates (stage, keys, song
+// covers). Their masters stay in assets/art/masters/ for the record but are not
+// built into public/art/. Only the gesture line drawings are.
+const PLATES = [];
 
 const kb = (p) => `${(fs.statSync(p).size / 1024).toFixed(0)} KB`;
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CameraIcon, CheckCircleIcon, GearSixIcon, GuitarIcon, PianoKeysIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
+import { CameraIcon, CheckCircleIcon, GearSixIcon, GuitarIcon, InfinityIcon, PianoKeysIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
 import type { Song } from "@/lib/songs";
 import type { Instrument } from "@/lib/theory";
-import { VIBE_PRESETS } from "@/lib/theory";
-import { coverFor } from "@/lib/art";
+import { VIBE_PRESETS, getChordSlots } from "@/lib/theory";
+import { getSongPalette } from "@/lib/songs";
+import { prettyChordSymbol } from "@/components/play/reel-geometry";
 import { buildChart, chartTiming, difficultyOf, type Best } from "@/lib/game";
 import { TallyLamp } from "@/components/TallyLamp";
 
@@ -69,10 +70,15 @@ export function Setlist({
   const [sheetOpen, setSheetOpen] = useState(false);
   const song = songs.find((s) => s.id === selectedId) ?? null;
   const meta = useMemo(() => {
-    const out = new Map<string, { difficulty: ReturnType<typeof difficultyOf>; bars: number }>();
-    for (const s of songs) out.set(s.id, { difficulty: difficultyOf(s), bars: buildChart(s).length });
+    const out = new Map<string, { difficulty: ReturnType<typeof difficultyOf>; bars: number; palette: string[] }>();
+    for (const s of songs) out.set(s.id, { difficulty: difficultyOf(s), bars: buildChart(s).length, palette: getSongPalette(s) });
     return out;
   }, [songs]);
+
+  const preset = VIBE_PRESETS.find((p) => p.id === freeKeyPreset) ?? VIBE_PRESETS[0];
+  const paletteNow = song
+    ? meta.get(song.id)!.palette.map(prettyChordSymbol)
+    : getChordSlots(preset.rootKey, preset.scaleType, preset.chordStyle ?? "triad").map((c) => prettyChordSymbol(c.symbol));
 
   const pick = (id: string) => {
     onSelect(id);
@@ -81,8 +87,6 @@ export function Setlist({
 
   return (
     <main className="as-setlist">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="as-setlist-ambient" src={coverFor(song?.id ?? FREE_PLAY)} alt="" aria-hidden decoding="async" />
       <header className="as-topbar as-setlist-bar">
         <span className="as-wordmark">AirSynth</span>
         <div className="as-topbar-end">
@@ -108,21 +112,23 @@ export function Setlist({
                     data-selected={s.id === selectedId ? "true" : undefined}
                     onClick={() => pick(s.id)}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={coverFor(s.id, "small")} alt="" width={56} height={56} loading="lazy" decoding="async" />
+                    <span className="as-song-key" aria-hidden>
+                      {s.rootKey}
+                    </span>
                     <span className="as-song-text">
                       <span className="as-song-title">{s.title}</span>
                       <span className="as-song-artist">{s.artist}</span>
                     </span>
-                    <span className="as-song-meta">
-                      {s.rootKey} {s.scaleType}
-                      <br />
-                      {s.bpm ?? 100} bpm
-                    </span>
-                    <span className="as-song-side">
-                      <Difficulty level={m.difficulty.level} />
-                      {best ? <span className="as-song-grade" data-grade={best.grade}>{best.grade}</span> : <span className="as-song-grade" data-empty="true" />}
-                    </span>
+                    <span className="as-song-meta">{m.palette.length} chords</span>
+                    <span className="as-song-meta">{s.bpm ?? 100} bpm</span>
+                    <span className="as-song-level">{m.difficulty.label}</span>
+                    {best ? (
+                      <span className="as-song-grade" data-grade={best.grade} aria-label={`Best grade ${best.grade}`}>
+                        {best.grade}
+                      </span>
+                    ) : (
+                      <span className="as-song-grade" />
+                    )}
                   </button>
                 </li>
               );
@@ -134,14 +140,17 @@ export function Setlist({
                 data-selected={selectedId === FREE_PLAY ? "true" : undefined}
                 onClick={() => pick(FREE_PLAY)}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={coverFor(FREE_PLAY, "small")} alt="" width={56} height={56} loading="lazy" decoding="async" />
+                <span className="as-song-key" aria-hidden>
+                  <InfinityIcon size={22} weight="bold" />
+                </span>
                 <span className="as-song-text">
                   <span className="as-song-title">Free play</span>
                   <span className="as-song-artist">Any key, no clock</span>
                 </span>
+                <span className="as-song-meta">7 chords</span>
                 <span className="as-song-meta" />
-                <span className="as-song-side" />
+                <span className="as-song-level" />
+                <span className="as-song-grade" />
               </button>
             </li>
           </ol>
@@ -152,14 +161,16 @@ export function Setlist({
             <XIcon size={20} />
           </button>
           <div className="as-setup-scroll">
-            <div className="as-setup-head">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="as-setup-cover" src={coverFor(song?.id ?? FREE_PLAY)} alt="" width={360} height={360} decoding="async" />
-              <div className="as-setup-titles">
-                <h2>{song ? song.title : "Free play"}</h2>
-                <p>{song ? song.artist : "Seven chords in any key. No score and no clock, just play."}</p>
-              </div>
+            <div className="as-setup-titles">
+              <h2>{song ? song.title : "Free play"}</h2>
+              <p>{song ? song.artist : "Seven chords in any key. No score and no clock, just play."}</p>
             </div>
+
+            <ul className="as-palette" aria-label={song ? "Chords in this song" : "Chords in this key"}>
+              {paletteNow.map((sym) => (
+                <li key={sym}>{sym}</li>
+              ))}
+            </ul>
 
             {song ? (
               <>
@@ -291,16 +302,6 @@ export function Setlist({
         </aside>
       </div>
     </main>
-  );
-}
-
-function Difficulty({ level }: { level: number }) {
-  return (
-    <span className="as-diff" aria-label={`Difficulty ${level} of 5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <i key={i} data-on={i <= level ? "true" : undefined} />
-      ))}
-    </span>
   );
 }
 

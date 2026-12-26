@@ -1007,8 +1007,7 @@ export default function AirSynthStage() {
 
       {playing && (
         <main className="as-play" data-mode={mode} data-lane={showLane ? "true" : undefined}>
-          <div className="as-play-backdrop" aria-hidden />
-          <Visualizer anchor={geo ? { x: geo.cx, y: geo.cy, r: Math.max(geo.outer, 120) } : null} />
+          <Visualizer />
 
           <header className="as-topbar as-play-bar">
             {mode === "free" ? (

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "airsynth-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "-p", "4317"], "port": 4317 }
+  ]
+}

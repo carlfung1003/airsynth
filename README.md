@@ -27,14 +27,31 @@ Sound did not work on phones. Four causes, all in `lib/audio.ts`:
 
 1. **Audio started outside a gesture.** The camera path created the AudioContext after awaiting MediaPipe and `getUserMedia`, and iOS leaves a context made there suspended (its `resume()` promise never settles, so the app sat on "Loading piano samples" forever). Now `unlock()` runs synchronously inside the Start tap: create/resume the context, start a one-sample silent buffer.
 2. **The ringer switch.** iOS mutes Web Audio on silent unless the page claims the playback audio session: `navigator.audioSession.type = "playback"` (iOS 17+), or a looping silent `<audio>` element on older iOS.
-3. **No recovery after interruptions.** Calls, Siri and app switches leave the context "interrupted". Any later tap (touchend / click / keydown / pointerup, the events WebKit accepts) resumes it, and the red tally lamp in the top bar goes dark when a tap is needed.
-4. **One failure wedged the engine.** smplr's AudioWorklet reverb could reject `addModule()` and the cached rejected promise killed audio for the session. The reverb is now a native ConvolverNode with a generated impulse response; loads have a timeout and can be retried from the lamp.
+3. **No recovery after interruptions.** Calls, Siri and app switches leave the context "interrupted". Any later tap (touchend / click / keydown / pointerup, the events WebKit accepts) resumes it, and the sound indicator in the top bar says so when a tap is needed.
+4. **One failure wedged the engine.** smplr's AudioWorklet reverb could reject `addModule()` and the cached rejected promise killed audio for the session. The reverb is now a native ConvolverNode with a generated impulse response; loads have a timeout and can be retried from the sound indicator.
 
 Also: smplr's `Reverb.getParam()` returns `preDelay` for every name, so the old wet/dry settings never landed. The new signal path is instruments, reverb send, glue compressor, limiter, master, with a native analyser for the visuals. The guitar loads on demand instead of at startup (less to download and decode on a phone).
 
-### Art
+### Design (KAN-407)
 
-Plates are generated with Nano Banana Pro on Vertex AI (`~/scripts/gcp-media/gemini-image.sh`) from one style brief ("a late-night recording session": 35mm, low-key tungsten light, one note of red), QA'd by eye, and processed by `scripts/process-art.mjs` into `public/art/`. Prompts, attempts and rejections are in `assets/art/art_manifest.json`; WebP masters in `assets/art/masters/` (raw PNGs are gitignored). Bump `ART_VERSION` in `lib/art.ts` when a plate changes.
+One visual language, "a chord chart you can play": flat paper, ink keylines and one accent colour, in light and dark from the same tokens (`prefers-color-scheme`). All of it lives in `app/globals.css`. The rules:
+
+- Accent means the chord to play, the primary action, or a Perfect. Ink fill means held or selected. Nothing else is coloured.
+- A 1.5px ink keyline marks anything pressable or selected; 1px hairlines divide. Corners are 4, 8 or 12px.
+- Type is Instrument Sans, with Geist Mono for numbers.
+- No photographs, gradients, glows, blur or grain. The title screen shows the instrument itself: the real lane, chord ring and pattern chips playing the first bars of Let It Be (`components/screens/TitleScreen.tsx`), silent and static under reduced motion.
+- Motion only where it explains something (the lane scrolling, the pointing hand, the beat). Reduced motion turns it off.
+
+The only generated images left are the eight left-hand gesture line drawings in `public/art/gestures/`, used as masks and tinted by CSS. They are built from `assets/art/masters/gestures-sheet.webp` by `scripts/process-art.mjs` (bump `ART_VERSION` in `lib/art.ts` when they change). The older photographic masters stay in `assets/art/masters/` but are not shipped.
+
+`public/art/og.jpg` is a capture of the running title screen: `PLAYWRIGHT_MODULE=~/ai-journey/node_modules/playwright node scripts/make-og.mjs http://localhost:3000`.
+
+Screens for review, 15 per device, desktop and iPhone, light or `--dark`:
+
+```bash
+PLAYWRIGHT_MODULE=~/ai-journey/node_modules/playwright \
+  npx tsx tests/capture-screens.ts http://localhost:3000 /tmp/airsynth-screens
+```
 
 ### Checks
 

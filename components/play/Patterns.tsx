@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { HandGesture } from "@/lib/gesture-types";
 import type { Pattern } from "@/lib/theory";
 import { gestureArt } from "@/lib/art";
@@ -57,8 +57,7 @@ export function Patterns({
               onClick={() => onPick(i)}
               title={`${p.label}: ${p.description}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="as-pattern-hand" src={gestureArt(p.gesture)} alt="" width={40} height={40} draggable={false} />
+              <span className="as-pattern-hand" aria-hidden style={{ "--hand": `url(${gestureArt(p.gesture)})` } as CSSProperties} />
               <span className="as-pattern-body">
                 <span className="as-pattern-name">
                   {p.label}

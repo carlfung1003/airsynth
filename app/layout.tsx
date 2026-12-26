@@ -1,24 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-// One family for the whole game. Archivo's width axis does the work a second
-// display face would: expanded for the logotype and chord names, normal for
-// UI text, condensed for the HUD. JetBrains Mono only for tempo/key readouts.
-const archivo = Archivo({
-  variable: "--font-archivo",
+// Instrument Sans for everything you read; its width axis lets the HUD run
+// slightly condensed. Geist Mono for numbers, keys and note names, so
+// counters and tempo readouts hold still.
+const ui = Instrument_Sans({
+  variable: "--font-ui",
   subsets: ["latin"],
   axes: ["wdth"],
 });
 
-const mono = JetBrains_Mono({
-  variable: "--font-mono",
+const mono = Geist_Mono({
+  variable: "--font-code",
   subsets: ["latin"],
 });
 
 const description =
-  "A music game you play with your hands. Point at chords with one hand, shape a pattern with the other, and sing along to the setlist.";
+  "An instrument you play in the air. Your right hand points at a chord, your left hand picks how it plays, and the setlist gives you songs to sing along to.";
 
 export const metadata: Metadata = {
   title: "AirSynth",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     images: ["/art/og.jpg"],
   },
   icons: { icon: "/icon.svg" },
-  appleWebApp: { capable: true, title: "AirSynth", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "AirSynth", statusBarStyle: "default" },
 };
 
 // Mobile Safari (KAN-219): viewport-fit=cover exposes env(safe-area-inset-*).
@@ -46,7 +46,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0c0e",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f1f2ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#121412" },
+  ],
 };
 
 export default function RootLayout({
@@ -55,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${archivo.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${ui.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
         <Analytics />

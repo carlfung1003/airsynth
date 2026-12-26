@@ -1,25 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getAudioEngine } from "@/lib/audio";
 import { GESTURE_FRAME_EVENT, GestureFrame } from "@/lib/gesture-types";
 
 type Point = { x: number; y: number };
 const TRAIL = 14;
 
-// Two quiet layers behind the stage UI: a warm pool of light under the reel
-// that swells with the music (the practice lamp in the photo), and short
-// fading trails behind each tracked fingertip so you can see where your
-// hands are reading. One canvas, cleared every frame, low DPR on purpose: it
-// is all soft gradients.
-export default function Visualizer({ anchor }: { anchor: { x: number; y: number; r: number } | null }) {
+// Short fading trails behind each tracked fingertip, so you can see where
+// your hands are being read: accent for the right hand (chords), ink for the
+// left (patterns). One canvas, cleared every frame; it draws nothing unless a
+// hand is in frame, and nothing at all under reduced motion.
+export default function Visualizer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const anchorRef = useRef(anchor);
   const trailsRef = useRef<{ left: Point[]; right: Point[] }>({ left: [], right: [] });
-
-  useEffect(() => {
-    anchorRef.current = anchor;
-  }, [anchor]);
 
   useEffect(() => {
     const onFrame = (e: Event) => {
@@ -44,11 +37,20 @@ export default function Visualizer({ anchor }: { anchor: { x: number; y: number;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const engine = getAudioEngine();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const colors = { left: "#151715", right: "#b92f0a" };
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      colors.left = cs.getPropertyValue("--text").trim() || colors.left;
+      colors.right = cs.getPropertyValue("--accent").trim() || colors.right;
+    };
+    readColors();
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    scheme.addEventListener("change", readColors);
 
     const size = () => {
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(window.innerWidth * dpr);
       canvas.height = Math.round(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -57,35 +59,20 @@ export default function Visualizer({ anchor }: { anchor: { x: number; y: number;
     window.addEventListener("resize", size);
 
     let raf = 0;
-    let level = 0;
+    let dirty = false;
     const tick = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      ctx.clearRect(0, 0, w, h);
-      const target = engine.getLevel();
-      level += (target - level) * (target > level ? 0.35 : 0.06);
-
-      const a = anchorRef.current;
-      if (a) {
-        const lv = reduce ? 0.2 : level;
-        const r = a.r * (1.25 + lv * 0.35);
-        const g = ctx.createRadialGradient(a.x, a.y, a.r * 0.15, a.x, a.y, r);
-        g.addColorStop(0, `rgba(255, 196, 150, ${0.05 + lv * 0.1})`);
-        g.addColorStop(0.45, `rgba(234, 82, 54, ${0.035 + lv * 0.09})`);
-        g.addColorStop(1, "rgba(234, 82, 54, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(a.x - r, a.y - r, r * 2, r * 2);
-      }
-
-      if (!reduce) {
-        const t = trailsRef.current;
+      const t = trailsRef.current;
+      const has = t.left.length > 1 || t.right.length > 1;
+      if (has || dirty) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        dirty = has;
+        ctx.lineCap = "round";
         for (const side of ["left", "right"] as const) {
           const pts = t[side];
-          if (pts.length < 2) continue;
-          ctx.lineCap = "round";
+          ctx.strokeStyle = colors[side];
           for (let i = 1; i < pts.length; i++) {
             const k = i / pts.length;
-            ctx.strokeStyle = side === "right" ? `rgba(234, 82, 54, ${k * 0.55})` : `rgba(236, 235, 231, ${k * 0.35})`;
+            ctx.globalAlpha = k * (side === "right" ? 0.6 : 0.35);
             ctx.lineWidth = 1 + k * 5;
             ctx.beginPath();
             ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
@@ -93,6 +80,7 @@ export default function Visualizer({ anchor }: { anchor: { x: number; y: number;
             ctx.stroke();
           }
         }
+        ctx.globalAlpha = 1;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -100,6 +88,7 @@ export default function Visualizer({ anchor }: { anchor: { x: number; y: number;
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", size);
+      scheme.removeEventListener("change", readColors);
     };
   }, []);
 
