@@ -34,6 +34,16 @@ Also: smplr's `Reverb.getParam()` returns `preDelay` for every name, so the old 
 
 ### Design (KAN-407)
 
+Second pass (same ticket): the chord ring is drawn as a dial (a paper disc cut
+into one slice per chord, held slice in ink wash, expected slice in accent
+wash), badges grow with the ring on big screens (`reelGrow`), the pattern list
+is one panel, results name the chord in every bar on short runs, and the camera
+tile shows which hands it sees (L, R and the left-hand shape).
+
+The dev server can keep serving an old stylesheet after `globals.css` edits.
+If a style change does not show, check it against `npm run build` and
+`npx next start`.
+
 One visual language, "a chord chart you can play": flat paper, ink keylines and one accent colour, in light and dark from the same tokens (`prefers-color-scheme`). All of it lives in `app/globals.css`. The rules:
 
 - Accent means the chord to play, the primary action, or a Perfect. Ink fill means held or selected. Nothing else is coloured.

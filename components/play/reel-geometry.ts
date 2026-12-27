@@ -86,9 +86,13 @@ function angleToSector(angle: number, n: number): number {
 export function computeReelGeometry(
   slot: SlotRect,
   n: number,
-  badge: { w: number; h: number },
+  badgeBox: { w: number; h: number },
   ellipse: boolean,
+  grow = 1,
 ): ReelGeometry {
+  // grow > 1 (big desktop rings) lays the ring out for enlarged badges and
+  // returns the enlargement in itemScale; sectors and hit testing don't move.
+  const badge = grow === 1 ? badgeBox : { w: badgeBox.w * grow, h: badgeBox.h * grow };
   const cx = slot.x + slot.w / 2;
   const cy = slot.y + slot.h / 2;
   const halfW = slot.w / 2;
@@ -116,7 +120,7 @@ export function computeReelGeometry(
     itemScale = fitScale(itemR);
   }
   if (itemScale < 1 && ellipse) {
-    const grid = layoutPerimeterGrid(slot, n, badge);
+    const grid = layoutPerimeterGrid(slot, n, badgeBox);
     if (grid) {
       return {
         cx,
@@ -130,8 +134,15 @@ export function computeReelGeometry(
       };
     }
   }
-  itemScale = Math.max(0.5, Math.min(1, itemScale));
+  itemScale = Math.max(0.5, Math.min(1, itemScale)) * grow;
   return { cx, cy, outer: outerX, dead: outerX * DEAD_ZONE_RATIO, squash, itemR, itemScale };
+}
+
+/** How much a roomy ring may enlarge its badges: none on phones, up to 1.4x
+ *  once the slot is taller than the 520px the base badge was drawn for. */
+export function reelGrow(slot: SlotRect, compact: boolean): number {
+  if (compact) return 1;
+  return Math.max(1, Math.min(1.4, Math.min(slot.w, slot.h) / 520));
 }
 
 /** Which chord a finger at (x, y) selects; null = the dead zone (silence). */

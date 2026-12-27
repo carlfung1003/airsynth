@@ -44,6 +44,18 @@ function detectGesture(hand: Landmark[]): HandGesture {
   return null;
 }
 
+// What the tile's read-out calls each left-hand shape.
+const SHAPE_NAME: Record<Exclude<HandGesture, null>, string> = {
+  open: "Open",
+  fist: "Fist",
+  index: "Index",
+  peace: "Peace",
+  three: "Three",
+  thumb: "Thumb",
+  rock: "Rock",
+  hangloose: "Hang loose",
+};
+
 const PINCH_ON = 0.05;
 const PINCH_OFF = 0.07;
 const SMOOTHING = 0.4;
@@ -87,6 +99,10 @@ const HandTracker = forwardRef<HandTrackerHandle, {
 
   const [status, setStatusState] = useState<TrackerStatus>("idle");
   const [collapsed, setCollapsed] = useState(false);
+  // Which hands the tracker sees right now, for the read-out under the
+  // preview. Kept as a string key so a frame only re-renders on a change.
+  const [seen, setSeen] = useState("--");
+  const seenRef = useRef("--");
   const onStatusRef = useRef(onStatus);
   useEffect(() => {
     onStatusRef.current = onStatus;
@@ -146,6 +162,8 @@ const HandTracker = forwardRef<HandTrackerHandle, {
     pinchLeftRef.current = false;
     pinchRightRef.current = false;
     publishFrame({ left: EMPTY_HAND, right: EMPTY_HAND, timestamp: performance.now() });
+    seenRef.current = "--";
+    setSeen("--");
     setStatus("idle");
   };
 
@@ -233,6 +251,12 @@ const HandTracker = forwardRef<HandTrackerHandle, {
       pinchRightRef.current = false;
     }
 
+    const key = `${left.present ? left.gesture ?? "?" : "-"}${right.present ? "R" : "-"}`;
+    if (key !== seenRef.current) {
+      seenRef.current = key;
+      setSeen(key);
+    }
+
     publishFrame({ left, right, timestamp: performance.now() });
   };
 
@@ -282,6 +306,14 @@ const HandTracker = forwardRef<HandTrackerHandle, {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => stop(), []);
 
+  const rightSeen = seen.endsWith("R");
+  const leftKey = seen.slice(0, -1);
+  const leftSeen = leftKey !== "-";
+  const leftShape = leftSeen && leftKey !== "?" ? SHAPE_NAME[leftKey as Exclude<HandGesture, null>] : null;
+  const readout = !leftSeen && !rightSeen
+    ? "No hands in view"
+    : `${leftSeen ? `Left hand${leftShape ? `, ${leftShape.toLowerCase()}` : ""}` : "No left hand"}. ${rightSeen ? "Right hand pointing" : "No right hand"}.`;
+
   return (
     <div className="as-tracker" data-status={status} data-visible={visible ? "true" : undefined} data-collapsed={collapsed ? "true" : undefined}>
       <div className="as-tracker-video">
@@ -292,6 +324,13 @@ const HandTracker = forwardRef<HandTrackerHandle, {
         <button type="button" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Show camera preview" : "Hide camera preview"}>
           {collapsed ? <EyeIcon size={16} /> : <EyeSlashIcon size={16} />}
         </button>
+        {/* L and R light up while that hand is tracked; the left one names
+            the shape it reads, so a shape that does nothing is explained. */}
+        <p className="as-tracker-read" role="status" aria-label={readout}>
+          <b data-hand="left" data-on={leftSeen ? "true" : undefined} aria-hidden>L</b>
+          <span aria-hidden>{leftSeen ? leftShape ?? "No shape" : ""}</span>
+          <b data-hand="right" data-on={rightSeen ? "true" : undefined} aria-hidden>R</b>
+        </p>
         <button type="button" onClick={stop} aria-label="Turn camera off">
           <XIcon size={16} />
         </button>

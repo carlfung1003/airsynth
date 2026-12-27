@@ -2,6 +2,7 @@
 
 import { ArrowCounterClockwiseIcon, ListIcon } from "@phosphor-icons/react";
 import type { Song } from "@/lib/songs";
+import { prettyChordSymbol } from "@/components/play/reel-geometry";
 import {
   accuracyOf,
   gradeFor,
@@ -127,7 +128,14 @@ function Timing({ result }: { result: RunResult }) {
           </span>
         )}
       </p>
-      <div className="as-strip" role="img" aria-label={`${judged} bars, coloured by grade`}>
+      {/* Short runs name the chord in every bar, so the strip reads as the
+          chart you just played, marked. Long songs fall back to plain ticks. */}
+      <div
+        className="as-strip"
+        role="img"
+        aria-label={`${judged} bars, coloured by grade`}
+        data-labels={perBar.length <= 32 ? (perBar.length <= 16 ? "all" : "wide") : undefined}
+      >
         {perBar.map(({ p, word }, i) => (
           <i
             key={i}
@@ -135,7 +143,9 @@ function Timing({ result }: { result: RunResult }) {
             data-grade={result.grades[i]}
             data-word={word ?? undefined}
             title={`${p.sectionLabel}, bar ${p.chordIdx + 1}: ${p.symbol}${word ? `, ${word.toLowerCase()}` : ""}`}
-          />
+          >
+            {perBar.length <= 32 && <span>{prettyChordSymbol(p.symbol)}</span>}
+          </i>
         ))}
       </div>
       <ul className="as-strip-key" aria-hidden>

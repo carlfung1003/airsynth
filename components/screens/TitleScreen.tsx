@@ -7,6 +7,7 @@ import { Patterns } from "@/components/play/Patterns";
 import { ChordBadge, Reel } from "@/components/play/Reel";
 import {
   computeReelGeometry,
+  reelGrow,
   estimateBadge,
   itemPosition,
   prettyChordSymbol,
@@ -126,7 +127,14 @@ function TitleDemo() {
     };
   }, []);
   const geo = useMemo(
-    () => (slot && slot.w > 0 && slot.h > 0 ? computeReelGeometry(slot, slots.length, estimateBadge(slots, phone), phone) : null),
+    () => {
+      if (!slot || slot.w <= 0 || slot.h <= 0) return null;
+      // Always a circle here, and the badges stay inside its rim (the play
+      // screen may flatten the ring on a phone; a title picture should not).
+      const badge = estimateBadge(slots, phone);
+      const g = computeReelGeometry(slot, slots.length, badge, false, reelGrow(slot, phone));
+      return { ...g, itemR: Math.min(g.itemR, g.outer - (badge.w * g.itemScale) / 2 - 8) };
+    },
     [slot, slots, phone],
   );
 

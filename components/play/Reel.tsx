@@ -94,17 +94,23 @@ export function Reel({
           </>
         ) : (
           <>
+            <ellipse className="as-ring-disc" cx={ox} cy={oy} rx={rx} ry={ry} />
+            {expectedIndex != null && expectedIndex !== activeIndex && n > 1 && (
+              <path className="as-sector-expected" d={sectorPath(expectedIndex)} />
+            )}
             {activeIndex != null && n > 1 && <path className="as-sector-active" d={sectorPath(activeIndex)} />}
-            <ellipse className="as-ring-outer" cx={ox} cy={oy} rx={rx} ry={ry} />
-            {expectedIndex != null && n > 1 && <path className="as-rim-expected" d={rimArc(expectedIndex)} />}
-            <ellipse className="as-ring-dead" cx={ox} cy={oy} rx={geo.dead} ry={geo.dead / geo.squash} />
+            {/* Spokes mark where one chord's slice ends and the next begins:
+                pointing anywhere inside a slice plays it. */}
             {n > 1 &&
               items.map((_, k) => {
                 const a = sectorEdge(k);
-                const p0 = pt(a, geo.dead + 10);
-                const p1 = pt(a, geo.dead + 22);
-                return <line key={k} className="as-ring-tick" x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} />;
+                const p0 = pt(a, geo.dead + 6);
+                const p1 = pt(a, geo.outer);
+                return <line key={k} className="as-ring-spoke" x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} />;
               })}
+            <ellipse className="as-ring-outer" cx={ox} cy={oy} rx={rx} ry={ry} />
+            {expectedIndex != null && n > 1 && <path className="as-rim-expected" d={rimArc(expectedIndex)} />}
+            <ellipse className="as-ring-dead" cx={ox} cy={oy} rx={geo.dead} ry={geo.dead / geo.squash} />
           </>
         )}
       </svg>

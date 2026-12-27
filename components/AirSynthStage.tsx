@@ -18,6 +18,7 @@ import { JudgementPop, ScoreHud, SongProgress } from "./play/Hud";
 import {
   DENSE_PALETTE,
   computeReelGeometry,
+  reelGrow,
   estimateBadge,
   hitTestReel,
   prettyChordSymbol,
@@ -817,7 +818,7 @@ export default function AirSynthStage() {
   }, [screen, mode]);
 
   const geo = useMemo(
-    () => (reelSlot ? computeReelGeometry(reelSlot, chords.length, estimateBadge(chords, isPhone), isPhone) : null),
+    () => (reelSlot ? computeReelGeometry(reelSlot, chords.length, estimateBadge(chords, isPhone), isPhone, reelGrow(reelSlot, isPhone)) : null),
     [reelSlot, chords, isPhone],
   );
   const geoRef = useRef(geo);
