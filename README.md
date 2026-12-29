@@ -40,6 +40,19 @@ wash), badges grow with the ring on big screens (`reelGrow`), the pattern list
 is one panel, results name the chord in every bar on short runs, and the camera
 tile shows which hands it sees (L, R and the left-hand shape).
 
+Third pass (same ticket): song setup shows the song as a chord chart (each
+distinct section once, four bars to a line), the play screen draws the held
+chord, or the next one the chart wants, large on the instrument, lane runs are
+closed blocks under a capped playhead, sliders are drawn to match the switches,
+and calibration shows the twelve clicks with a mark where each tap landed.
+`--line-2` was darkened so keylines reach 3:1 on both themes. New motion is
+limited to short fades that mark a change (screen, selected song, ring slice)
+and all of it drops to 1 ms under `prefers-reduced-motion`.
+
+Run test files with flags as separate words (`npx tsx tests/e2e-perform.ts
+--sloppy`). In a zsh loop an unquoted `$t` holding `"e2e-perform.ts --sloppy"`
+is passed as one file name and the run exits 1 before it starts.
+
 The dev server can keep serving an old stylesheet after `globals.css` edits.
 If a style change does not show, check it against `npm run build` and
 `npx next start`.

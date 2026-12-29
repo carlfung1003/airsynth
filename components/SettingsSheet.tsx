@@ -214,6 +214,12 @@ export function SettingsSheet({
   );
 }
 
+// How far along its track a slider sits, for the filled part of the track.
+function fillStyle(value: number, min: number, max: number): React.CSSProperties {
+  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+  return { "--fill": `${pct}%` } as React.CSSProperties;
+}
+
 function Slider({
   label,
   value,
@@ -234,7 +240,15 @@ function Slider({
   return (
     <label className="as-slider">
       <span className="as-slider-label">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseInt(e.target.value, 10))} />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={fillStyle(value, min, max)}
+        onChange={(e) => onChange(parseInt(e.target.value, 10))}
+      />
       <output>
         {value}
         {unit}
@@ -269,7 +283,15 @@ function TimingField({ offsetMs, onChange, locked }: { offsetMs: number | null; 
       <legend>Timing</legend>
       <label className="as-slider">
         <span className="as-slider-label">Offset</span>
-        <input type="range" min={-100} max={300} step={5} value={value} onChange={(e) => onChange(parseInt(e.target.value, 10))} />
+        <input
+          type="range"
+          min={-100}
+          max={300}
+          step={5}
+          value={value}
+          style={fillStyle(value, -100, 300)}
+          onChange={(e) => onChange(parseInt(e.target.value, 10))}
+        />
         <output>
           {value > 0 ? "+" : ""}
           {value} ms
@@ -297,6 +319,20 @@ function TimingField({ offsetMs, onChange, locked }: { offsetMs: number | null; 
   );
 }
 
+// One cell per click. The cell fills as its click sounds, and a mark shows
+// where the tap for it landed: left of centre is early, right is late.
+function ClickStrip({ marks, clickAt }: { marks: Array<number | null>; clickAt: number }) {
+  return (
+    <ol className="as-clicks" aria-hidden>
+      {marks.map((m, i) => (
+        <li key={i} data-state={i < clickAt ? "past" : i === clickAt ? "now" : undefined}>
+          {m != null && <i style={{ left: `${50 + m * 100}%` }} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 const CAL_CLICKS = 12;
 const CAL_INTERVAL = 0.6;
 
@@ -304,6 +340,10 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
   const [taps, setTaps] = useState(0);
   const [result, setResult] = useState<number | null>(null);
+  // Which click is sounding, and where each tap fell against its click
+  // (in fractions of the gap between clicks; negative is early).
+  const [clickAt, setClickAt] = useState(-1);
+  const [marks, setMarks] = useState<Array<number | null>>(() => Array(CAL_CLICKS).fill(null));
   const clicksRef = useRef<number[]>([]);
   const tapsRef = useRef<number[]>([]);
 
@@ -312,14 +352,29 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
     engine.unlock();
     tapsRef.current = [];
     setTaps(0);
+    setClickAt(-1);
+    setMarks(Array(CAL_CLICKS).fill(null));
     clicksRef.current = engine.scheduleClicks(CAL_CLICKS, CAL_INTERVAL, 0.8);
     setPhase("running");
   };
 
+  const recordTap = () => {
+    const now = getAudioEngine().now();
+    tapsRef.current.push(now);
+    setTaps(tapsRef.current.length);
+    // Draw the tap against the nearest click. The offset being measured is
+    // exactly why taps land late of the scheduled time, so nothing here says
+    // right or wrong.
+    const clicks = clicksRef.current;
+    let nearest = 0;
+    for (let i = 1; i < clicks.length; i++) if (Math.abs(clicks[i] - now) < Math.abs(clicks[nearest] - now)) nearest = i;
+    const frac = Math.max(-0.5, Math.min(0.5, (now - clicks[nearest]) / CAL_INTERVAL));
+    setMarks((m) => m.map((v, i) => (i === nearest ? frac : v)));
+  };
+
   const tap = () => {
     if (phase !== "running") return;
-    tapsRef.current.push(getAudioEngine().now());
-    setTaps(tapsRef.current.length);
+    recordTap();
   };
 
   // Space taps too; the result is computed once the last click has passed.
@@ -329,12 +384,17 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
       if (e.key === " " && !e.repeat) {
         e.preventDefault();
         e.stopPropagation();
-        tapsRef.current.push(getAudioEngine().now());
-        setTaps(tapsRef.current.length);
+        recordTap();
       }
     };
     window.addEventListener("keydown", onKey, true);
     const clicks = clicksRef.current;
+    const follow = setInterval(() => {
+      const now = getAudioEngine().now();
+      let at = -1;
+      while (at + 1 < clicks.length && clicks[at + 1] <= now) at++;
+      setClickAt(at);
+    }, 40);
     const endIn = (clicks[clicks.length - 1] - getAudioEngine().now() + CAL_INTERVAL) * 1000;
     const t = setTimeout(() => {
       setResult(measureOffset(clicks, tapsRef.current, CAL_INTERVAL));
@@ -342,6 +402,7 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
     }, Math.max(0, endIn));
     return () => {
       window.removeEventListener("keydown", onKey, true);
+      clearInterval(follow);
       clearTimeout(t);
     };
   }, [phase]);
@@ -362,15 +423,19 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
         </>
       )}
       {phase === "running" && (
-        <button type="button" className="as-tap-pad" onPointerDown={tap}>
-          Tap with the click
-          <small>
-            {taps} / {CAL_CLICKS}
-          </small>
-        </button>
+        <>
+          <button type="button" className="as-tap-pad" onPointerDown={tap}>
+            Tap with the click
+            <small>
+              {taps} / {CAL_CLICKS}
+            </small>
+          </button>
+          <ClickStrip marks={marks} clickAt={clickAt} />
+        </>
       )}
       {phase === "done" && (
         <>
+          <ClickStrip marks={marks} clickAt={CAL_CLICKS} />
           <p>
             {result == null
               ? "Not enough steady taps to measure. Try again, tapping on every click."

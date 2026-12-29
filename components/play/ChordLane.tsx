@@ -9,6 +9,9 @@ import { prettyChordSymbol } from "./reel-geometry";
 // React renders per frame); Practice mode steps it to the bar you're on and
 // waits for you. Repeated bars join the block before them: nothing to change,
 // keep holding.
+// Each run of bars on one chord is its own block, this far from the last.
+const RUN_GAP = 5;
+
 export function ChordLane({
   chart,
   mode,
@@ -100,9 +103,10 @@ export function ChordLane({
               key={p.index}
               className="as-bar"
               data-start={isStart ? "true" : undefined}
+              data-end={runs.has(p.index + 1) || p.index === chart.length - 1 ? "true" : undefined}
               data-judge={j}
               data-state={state}
-              style={{ left: p.index * barPx, width: barPx }}
+              style={{ left: p.index * barPx + (isStart ? RUN_GAP : 0), width: barPx - (isStart ? RUN_GAP : 0) }}
             >
               {p.sectionStart && <span className="as-bar-section">{p.sectionLabel}</span>}
               {isStart ? <span className="as-bar-chord">{prettyChordSymbol(p.symbol)}</span> : <span className="as-bar-hold" />}

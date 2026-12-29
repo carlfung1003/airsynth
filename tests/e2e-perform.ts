@@ -96,4 +96,9 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
   }));
   console.log(JSON.stringify({ browser: useWebkit ? "webkit" : "chromium", song: song.id, bars: chart.length, changes: schedule.length, ctxState, drums, ...res, errors }, null, 1));
   await browser.close();
-})();
+})().catch((e) => {
+  // A run that dies on a timeout used to exit 1 with nothing useful on
+  // screen; say which wait gave up.
+  console.error(`e2e-perform FAILED (${useWebkit ? "webkit" : "chromium"}${sloppy ? ", sloppy" : ""}): ${e?.stack ?? e}`);
+  process.exit(1);
+});

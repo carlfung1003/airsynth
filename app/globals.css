@@ -18,7 +18,7 @@
   --bg-2: #e6e8e3;
   --bg-3: #d8dbd4;
   --line: #cdd0c9;
-  --line-2: #a4a8a0;
+  --line-2: #868a82;
   --text: #151715;
   --text-2: #444842;
   --text-3: #5f635d;
@@ -45,7 +45,7 @@
     --bg-2: #252925;
     --bg-3: #323731;
     --line: #353a34;
-    --line-2: #5d635a;
+    --line-2: #6a7067;
     --text: #eceee9;
     --text-2: #bbbfb7;
     --text-3: #92978e;
@@ -302,6 +302,21 @@ button:disabled {
   background: var(--text);
   color: var(--bg);
 }
+/* In the sound sheet the choices line up in columns instead of wrapping
+   ragged. */
+.as-sheet .as-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+}
+.as-sheet .as-chips-keys {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.as-sheet .as-chips button {
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .as-chips-keys button {
   min-width: 44px;
   padding: 0 10px;
@@ -385,9 +400,104 @@ button:disabled {
   color: var(--text);
   text-align: right;
 }
+/* A fader: an ink line that fills to the cap, and a square cap like the
+   switches. */
 .as-slider input {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: var(--accent);
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.as-slider input::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--fill, 50%), var(--line-2) var(--fill, 50%));
+}
+.as-slider input::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--fill, 50%), var(--line-2) var(--fill, 50%));
+}
+.as-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 24px;
+  margin-top: -10.5px;
+  border-radius: 4px;
+  border: var(--key) solid var(--text);
+  background: var(--bg-1);
+}
+.as-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 24px;
+  border-radius: 4px;
+  border: var(--key) solid var(--text);
+  background: var(--bg-1);
+}
+.as-slider input:active::-webkit-slider-thumb {
+  background: var(--text);
+}
+.as-slider input:active::-moz-range-thumb {
+  background: var(--text);
+}
+.as-slider input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-s);
+}
+.as-field:disabled .as-slider input {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Calibration: twelve clicks, and where each tap landed against its click. */
+.as-clicks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.as-clicks li {
+  position: relative;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--bg-3);
+}
+.as-clicks li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line-2);
+}
+.as-clicks li[data-state="past"] {
+  background: var(--bg-1);
+}
+.as-clicks li[data-state="now"] {
+  background: var(--accent-soft);
+}
+.as-clicks li[data-state="now"]::before {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+}
+.as-clicks i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: var(--text);
 }
 
 .as-stepper {
@@ -780,7 +890,9 @@ button:disabled {
   display: grid;
   align-content: start;
   gap: 22px;
-  padding: 8px 4px 24px 2px;
+  padding: 8px 4px 28px 2px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   scrollbar-width: thin;
   scrollbar-color: var(--line-2) transparent;
 }
@@ -817,6 +929,61 @@ button:disabled {
   font-size: 14.5px;
   font-weight: 700;
   white-space: nowrap;
+}
+/* The song written out as a chart: a line of four bars at a time. */
+.as-chart {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.as-chart h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.as-chart h3 small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.as-chart ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.as-chart li {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--r-s);
+  border-left: var(--key) solid var(--text);
+  background: var(--bg-1);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.as-chart li[data-hold="true"] {
+  border-left-color: transparent;
+}
+.as-chart li[data-hold="true"] span {
+  display: block;
+  width: 2px;
+  height: 13px;
+  margin-left: 4px;
+  border-radius: 1px;
+  background: var(--line-2);
+  transform: rotate(22deg);
 }
 .as-field-pair {
   display: grid;
@@ -1346,18 +1513,36 @@ button.as-progress-seg:hover {
   background: var(--accent);
   z-index: 3;
 }
+/* Caps top and bottom, so the line reads as a playhead and not a border. */
+.as-lane-hit::before,
+.as-lane-hit::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 10px;
+  height: 4px;
+  background: var(--accent);
+}
+.as-lane-hit::before {
+  top: 0;
+  border-radius: 0 0 2px 2px;
+}
+.as-lane-hit::after {
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+}
 /* The four beats of the bar, as ticks by the hit line. */
 .as-beats {
   position: absolute;
-  bottom: 6px;
-  left: 8px;
+  bottom: 3px;
+  left: 12px;
   display: flex;
-  gap: 4px;
+  gap: 3px;
   align-items: flex-end;
 }
 .as-beats span {
-  width: 5px;
-  height: 5px;
+  width: 9px;
+  height: 3px;
   border-radius: 1px;
   background: var(--line-2);
   transition: background-color 60ms;
@@ -1366,7 +1551,7 @@ button.as-progress-seg:hover {
   background: var(--text);
 }
 .as-beats span[data-on="true"] {
-  height: 10px;
+  height: 7px;
   background: var(--accent);
 }
 .as-lane-track {
@@ -1377,6 +1562,7 @@ button.as-progress-seg:hover {
   will-change: transform;
 }
 .as-bar {
+  transition: background-color 180ms, border-color 180ms;
   position: absolute;
   top: 28px;
   bottom: 14px;
@@ -1391,7 +1577,19 @@ button.as-progress-seg:hover {
   border-left: var(--key) solid var(--text);
   border-top-left-radius: var(--r-m);
   border-bottom-left-radius: var(--r-m);
-  margin-left: 4px;
+}
+/* A run of bars on one chord closes on the right, so it reads as one block. */
+.as-bar[data-end="true"] {
+  border-right: 1px solid var(--line-2);
+  border-top-right-radius: var(--r-m);
+  border-bottom-right-radius: var(--r-m);
+}
+.as-bar[data-judge="perfect"][data-end="true"],
+.as-lane[data-mode="practice"] .as-bar[data-state="now"][data-end="true"] {
+  border-right-color: var(--accent);
+}
+.as-bar[data-judge="great"][data-end="true"] {
+  border-right-color: var(--text);
 }
 .as-bar-chord {
   font-size: 26px;
@@ -1577,7 +1775,7 @@ button.as-progress-seg:hover {
   grid-area: side;
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, auto) minmax(0, 1fr) auto;
   gap: 12px;
   padding-top: 8px;
 }
@@ -1733,6 +1931,58 @@ button.as-progress-seg:hover {
   }
 }
 
+/* The chord under your hand (or the one the chart wants next), drawn on the
+   instrument, as large as the column has room for. */
+.as-instrument {
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.as-instrument figure {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 20px;
+  margin: 0;
+}
+.as-instrument svg {
+  display: block;
+  width: auto;
+  height: min(72cqh, 168px);
+}
+.as-instrument[data-instrument="piano"] svg {
+  height: min(60cqh, 120px);
+}
+.as-instrument figcaption {
+  display: grid;
+  gap: 4px;
+}
+.as-instrument figcaption b {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.as-instrument figcaption span {
+  font-family: var(--font-code), monospace;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.as-instrument figure[data-next="true"] svg {
+  opacity: 0.45;
+}
+.as-instrument figure[data-next="true"] figcaption b {
+  color: var(--text-2);
+}
+.as-instrument figure[data-next="true"] figcaption span {
+  font-family: inherit;
+}
+@container (max-height: 96px) {
+  .as-instrument figure {
+    display: none;
+  }
+}
 .as-status {
   display: flex;
   align-items: center;
@@ -1837,6 +2087,21 @@ button.as-progress-seg:hover {
 .as-ring-spoke {
   stroke: var(--line);
   stroke-width: 1;
+}
+/* A slice fades in when the chord (or the target) changes, so the eye
+   catches the move. */
+.as-sector-active {
+  animation: as-fade 120ms ease-out;
+}
+.as-sector-expected {
+  animation: as-fade 240ms ease-out;
+}
+.as-setlist,
+.as-play {
+  animation: as-fade 200ms ease-out;
+}
+.as-setup-scroll {
+  animation: as-fade 180ms ease-out;
 }
 .as-sector-active {
   fill: var(--bg-3);
@@ -2154,6 +2419,15 @@ button.as-progress-seg:hover {
   letter-spacing: -0.03em;
   margin-bottom: 8px;
 }
+.as-pause-card h2:has(+ .as-pause-where) {
+  margin-bottom: 0;
+}
+.as-pause-where {
+  margin: -4px 0 10px;
+  font-family: var(--font-code), monospace;
+  font-size: 13px;
+  color: var(--text-2);
+}
 .as-pause-note {
   margin-top: 4px;
   font-size: 12.5px;
@@ -2452,11 +2726,8 @@ button.as-progress-seg:hover {
   }
   .as-bar {
     top: 20px;
-    bottom: 8px;
+    bottom: 10px;
     padding-left: 10px;
-  }
-  .as-bar[data-start="true"] {
-    margin-left: 3px;
   }
   .as-bar-chord {
     font-size: 19px;
@@ -2466,8 +2737,20 @@ button.as-progress-seg:hover {
     font-size: 10.5px;
   }
   .as-beats {
-    bottom: 3px;
-    left: 5px;
+    bottom: 2px;
+    left: 8px;
+  }
+  .as-beats span {
+    width: 7px;
+  }
+  .as-beats span[data-on="true"] {
+    height: 5px;
+  }
+  .as-lane-hit::before,
+  .as-lane-hit::after {
+    left: -3px;
+    width: 8px;
+    height: 3px;
   }
   .as-judge {
     top: calc(100% - 2px);

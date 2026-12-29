@@ -733,6 +733,9 @@ export default function AirSynthStage() {
     engine.unlock();
     void ensureAudio();
     stopEverything();
+    // A new session starts with a clean lane: a Perform run's grades must not
+    // colour the next Practice session.
+    setJudgements(new Map());
     setSettings((s) => ({ ...s, instrument: setup.instrument, tempoScale: setup.tempo }));
     if (selectedId === FREE_PLAY) {
       const preset = VIBE_PRESETS.find((p) => p.id === freeKeyPreset);
@@ -959,6 +962,9 @@ export default function AirSynthStage() {
 
   // ── Render ──────────────────────────────────────────────────────────────
   const held = chordIndex != null ? chords[chordIndex] : null;
+  // The big diagram shows what you are holding; in a song, with your hands
+  // down, it shows the chord the chart wants next.
+  const shownSlot = held ?? (song != null && expectedIdx != null && expectedIdx >= 0 ? chords[expectedIdx] : null);
   const running = mode === "perform" && runState === "running";
   const loadingRun = mode === "perform" && runState === "armed";
   const lanePosition = mode === "perform" ? perfBar : globalCursorPos;
@@ -1068,6 +1074,19 @@ export default function AirSynthStage() {
                 onPick={pickPattern}
               />
             </div>
+            {!isPhone && (
+              <div className="as-instrument" data-instrument={settings.instrument}>
+                {shownSlot && (
+                  <figure data-next={held ? undefined : "true"}>
+                    <ChordDiagram slot={shownSlot} instrument={settings.instrument} />
+                    <figcaption>
+                      <b>{prettyChordSymbol(shownSlot.symbol)}</b>
+                      <span>{held ? shownSlot.notes.map((n) => n.replace(/\d+$/, "")).join(" ") : "Next chord"}</span>
+                    </figcaption>
+                  </figure>
+                )}
+              </div>
+            )}
             <div className="as-status">
               {twoHandHint ? (
                 <div className="as-twohand">
@@ -1076,7 +1095,7 @@ export default function AirSynthStage() {
                   </span>
                   <i style={{ transform: `scaleX(${twoHandHint.progress})` }} />
                 </div>
-              ) : held ? (
+              ) : held && isPhone ? (
                 <div className="as-diagram">
                   <span className="as-diagram-name">{prettyChordSymbol(held.symbol)}</span>
                   <ChordDiagram slot={held} instrument={settings.instrument} />
@@ -1150,6 +1169,12 @@ export default function AirSynthStage() {
             <div className="as-pause" role="dialog" aria-modal="true" aria-label="Paused">
               <div className="as-pause-card">
                 <h2>Paused</h2>
+                {song && runChart.length > 0 && (
+                  <p className="as-pause-where">
+                    Bar {Math.min(runChart.length, Math.max(1, lanePosition + 1))} of {runChart.length}
+                    {mode === "perform" ? `, ${stats.score.toLocaleString("en-US")} points` : ""}
+                  </p>
+                )}
                 <button type="button" className="as-cta as-cta-wide" onClick={() => setPaused(false)} autoFocus>
                   Resume
                 </button>

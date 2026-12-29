@@ -160,17 +160,19 @@ export function Setlist({
           <button type="button" className="as-icon-btn as-setup-close" onClick={() => setSheetOpen(false)} aria-label="Back to setlist">
             <XIcon size={20} />
           </button>
-          <div className="as-setup-scroll">
+          <div className="as-setup-scroll" key={selectedId}>
             <div className="as-setup-titles">
               <h2>{song ? song.title : "Free play"}</h2>
               <p>{song ? song.artist : "Seven chords in any key. No score and no clock, just play."}</p>
             </div>
 
-            <ul className="as-palette" aria-label={song ? "Chords in this song" : "Chords in this key"}>
-              {paletteNow.map((sym) => (
-                <li key={sym}>{sym}</li>
-              ))}
-            </ul>
+            {!song && (
+              <ul className="as-palette" aria-label="Chords in this key">
+                {paletteNow.map((sym) => (
+                  <li key={sym}>{sym}</li>
+                ))}
+              </ul>
+            )}
 
             {song ? (
               <>
@@ -292,6 +294,8 @@ export function Setlist({
             </fieldset>
             </div>
             <p className="as-field-help as-hands-help">With the camera, your right hand points at a chord and a left hand shape picks the pattern. Tapping and number keys always work.</p>
+
+            {song && <ChartPreview song={song} bars={setup.mode === "perform" && setup.length === "short" ? shortLength(song) : null} />}
           </div>
 
           <div className="as-setup-foot">
@@ -302,6 +306,56 @@ export function Setlist({
         </aside>
       </div>
     </main>
+  );
+}
+
+// The song as a chord chart: each distinct section once, one cell per bar,
+// four bars to a line. A bar that holds the chord before it shows a repeat
+// stroke, the way a handwritten chart does. With "To first chorus" picked,
+// sections past the cut are left out.
+function ChartPreview({ song, bars }: { song: Song; bars: number | null }) {
+  const sections = useMemo(() => {
+    const chart = buildChart(song);
+    const end = bars ?? chart.length;
+    const out: Array<{ label: string; cells: Array<string | null>; times: number }> = [];
+    const seen = new Map<string, number>();
+    let i = 0;
+    while (i < end) {
+      const first = chart[i];
+      const cells: Array<string | null> = [];
+      while (i < end && chart[i].structureIdx === first.structureIdx) {
+        cells.push(chart[i].repeat && !chart[i].sectionStart ? null : prettyChordSymbol(chart[i].symbol));
+        i++;
+      }
+      const key = `${first.sectionLabel}|${cells.join(",")}`;
+      const at = seen.get(key);
+      if (at != null) out[at].times++;
+      else {
+        seen.set(key, out.length);
+        out.push({ label: first.sectionLabel, cells, times: 1 });
+      }
+    }
+    return out;
+  }, [song, bars]);
+
+  return (
+    <div className="as-chart" aria-label="Chord chart">
+      {sections.map((sec, n) => (
+        <section key={n}>
+          <h3>
+            {sec.label}
+            {sec.times > 1 && <small>{sec.times} times</small>}
+          </h3>
+          <ol>
+            {sec.cells.map((c, k) => (
+              <li key={k} data-hold={c == null ? "true" : undefined}>
+                {c ?? <span aria-label="same chord" />}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
   );
 }
 

@@ -96,9 +96,9 @@ export function Reel({
           <>
             <ellipse className="as-ring-disc" cx={ox} cy={oy} rx={rx} ry={ry} />
             {expectedIndex != null && expectedIndex !== activeIndex && n > 1 && (
-              <path className="as-sector-expected" d={sectorPath(expectedIndex)} />
+              <path key={expectedIndex} className="as-sector-expected" d={sectorPath(expectedIndex)} />
             )}
-            {activeIndex != null && n > 1 && <path className="as-sector-active" d={sectorPath(activeIndex)} />}
+            {activeIndex != null && n > 1 && <path key={activeIndex} className="as-sector-active" d={sectorPath(activeIndex)} />}
             {/* Spokes mark where one chord's slice ends and the next begins:
                 pointing anywhere inside a slice plays it. */}
             {n > 1 &&
