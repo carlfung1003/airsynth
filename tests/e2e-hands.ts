@@ -118,7 +118,10 @@ const check = (ok: boolean, what: string) => {
     const c = chords[n];
     // The picture is mirrored, so a fingertip at image x lands at 1 - x.
     await page.evaluate(([x, y, up]: any) => (window as any).__setHands([(window as any).__hand(1 - x, y, up, "Right")]), [c.x, c.y, SHAPES.index]);
-    await page.waitForTimeout(450);
+    // The tracker only works on a new video frame and the fake camera can
+    // stall for a second or two, so wait for the outcome, not a fixed time.
+    await page.waitForFunction((i: number) => document.querySelectorAll(".as-chord")[i]?.getAttribute("data-active") === "true", n, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(150);
     const active = await page.locator(".as-chord").nth(n).getAttribute("data-active");
     if (active === "true") pointed++;
     else console.log(`     chord ${n + 1} (${c.name}) not held`);
@@ -146,7 +149,13 @@ const check = (ok: boolean, what: string) => {
       // and holds pattern changes back, so the right hand points with an
       // open hand for that one.
     }, [last.x, last.y, shape === "index" ? SHAPES.open : SHAPES.index, SHAPES[shape]]);
-    await page.waitForTimeout(450);
+    const word = shape === "hangloose" ? "hang loose" : shape;
+    await page.waitForFunction(([w, idx]: any) => {
+      const said = (document.querySelector(".as-tracker-read")?.getAttribute("aria-label") ?? "").toLowerCase().includes(w);
+      const act = [...document.querySelectorAll(".as-pattern")].findIndex((e) => e.getAttribute("data-active") === "true");
+      return said && (idx < 0 || act === idx);
+    }, [word, want], { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(150);
     const label = await readout();
     const activeIdx = await page.locator(".as-pattern").evaluateAll((els: HTMLElement[]) => els.findIndex((e) => e.getAttribute("data-active") === "true"));
     const named = (label ?? "").toLowerCase().includes(shape === "hangloose" ? "hang loose" : shape);
