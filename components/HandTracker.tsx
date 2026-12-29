@@ -176,8 +176,12 @@ const HandTracker = forwardRef<HandTrackerHandle, {
       video.readyState >= 2
     ) {
       lastVideoTimeRef.current = video.currentTime;
-      const result = lm.detectForVideo(video, performance.now());
-      handleFrame(result);
+      // Test seam: tests/e2e-hands.ts supplies landmarks here, so everything
+      // after the model (overlay, cursor, shapes, read-out) runs without a
+      // real hand in front of a real camera.
+      const fake = (window as unknown as { __airsynthHands?: () => HandLandmarkerResult | null }).__airsynthHands;
+      const result = fake ? fake() : lm.detectForVideo(video, performance.now());
+      if (result) handleFrame(result);
     }
     rafRef.current = requestAnimationFrame(loop);
   };

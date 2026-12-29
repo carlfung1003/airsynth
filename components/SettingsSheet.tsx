@@ -439,7 +439,7 @@ function Calibrator({ onDone }: { onDone: (ms: number | null) => void }) {
           <p>
             {result == null
               ? "Not enough steady taps to measure. Try again, tapping on every click."
-              : `You hear the beat about ${result} ms after it is scheduled. Offset set to ${result > 0 ? "+" : ""}${result} ms.`}
+              : `${result < 0 ? `Your taps land about ${-result} ms before the beat is scheduled` : `You hear the beat about ${result} ms after it is scheduled`}. Offset set to ${result > 0 ? "+" : ""}${result} ms.`}
           </p>
           <div className="as-timing-actions">
             {result != null && (

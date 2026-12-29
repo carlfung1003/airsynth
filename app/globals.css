@@ -985,6 +985,21 @@ button:disabled {
   background: var(--line-2);
   transform: rotate(22deg);
 }
+/* Beside the setlist the panel is short, so sections sit two across and
+   more of the song shows before the button. */
+@media (min-width: 640px) {
+  .as-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .as-chart section:only-child {
+    grid-column: 1 / -1;
+  }
+  .as-chart section:not(:only-child) li {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
 .as-field-pair {
   display: grid;
   grid-template-columns: auto auto;
@@ -2570,6 +2585,16 @@ button.as-progress-seg:hover {
     right: max(8px, var(--safe-r));
     z-index: 2;
   }
+  /* A blank bar behind the close button, so the form scrolls under it
+     and never shows through the icon. */
+  .as-setup::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(max(8px, var(--safe-t)) + 48px);
+    background: var(--bg);
+    z-index: 1;
+  }
   .as-setup-scroll {
     padding: calc(max(8px, var(--safe-t)) + 52px) 16px 20px;
     gap: 20px;
@@ -2684,6 +2709,14 @@ button.as-progress-seg:hover {
   }
   .as-progress-seg {
     height: 2px;
+  }
+  /* A 2px line needs a finger-sized target. It grows downward over the top
+     of the lane, which takes no taps, and stays clear of the buttons above. */
+  .as-play-bar {
+    z-index: 6;
+  }
+  button.as-progress-seg::after {
+    inset: -2px 0 -40px;
   }
   .as-progress-head {
     height: 8px;
@@ -2955,6 +2988,10 @@ button.as-progress-seg:hover {
   }
   .as-title-h {
     font-size: 32px;
+  }
+  /* The demo ring is too small here for a second line in the middle. */
+  .as-title-demo .as-hub-small {
+    display: none;
   }
   .as-title-demo .as-lane-wrap {
     display: none;

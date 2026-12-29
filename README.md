@@ -49,6 +49,12 @@ and calibration shows the twelve clicks with a mark where each tap landed.
 limited to short fades that mark a change (screen, selected song, ring slice)
 and all of it drops to 1 ms under `prefers-reduced-motion`.
 
+`tests/e2e-hands.ts` covers the camera path without a webcam: Chromium's fake
+camera feeds the real MediaPipe model, then 21-point hand skeletons are
+supplied through `window.__airsynthHands` (a test seam in `HandTracker.tsx`)
+to check the overlay, right-hand pointing, the eight left-hand shapes and the
+L/R read-out. It does not show whether the model finds a real hand.
+
 Run test files with flags as separate words (`npx tsx tests/e2e-perform.ts
 --sloppy`). In a zsh loop an unquoted `$t` holding `"e2e-perform.ts --sloppy"`
 is passed as one file name and the run exits 1 before it starts.
