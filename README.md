@@ -89,6 +89,7 @@ npx tsx tests/game.test.ts                                   # judging, scoring,
 PLAYWRIGHT_MODULE=~/ai-journey/node_modules/playwright \
   npx tsx tests/e2e-perform.ts http://localhost:3000         # plays a Perform run, expects S
   npx tsx tests/e2e-perform.ts --sloppy                      # late + skipped changes
+  npx tsx tests/e2e-perform.ts --firefox                     # same run in Firefox (needs Playwright's Firefox build)
   npx tsx tests/e2e-mobile-audio.ts                          # iPhone WebKit: unlock, load, sound
   npx tsx tests/e2e-recovery.ts                              # retry after a failed load, silent pause
   npx tsx tests/e2e-calibrate.ts                             # tap-along calibration lands near +100 ms

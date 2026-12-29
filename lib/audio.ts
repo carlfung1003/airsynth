@@ -106,6 +106,29 @@ function silentWavDataUri(): string {
 // (missing or flaky on older iOS, and a failed addModule() used to wedge the
 // whole engine), and its getParam() returns "preDelay" for every name, so the
 // wet/dry settings we wrote to it never landed.
+/**
+ * Firefox's AudioListener has no positionX / forwardX / upX params. Tone
+ * wraps all nine when it sets up a context and throws without them, which
+ * stopped the engine from starting at all. Nothing here pans in 3D, so give
+ * the listener inert params with the spec's default values where missing.
+ */
+function shimListenerParams(ctx: AudioContext): void {
+  const listener = ctx.listener as unknown as Record<string, AudioParam | undefined>;
+  const defaults: Record<string, number> = {
+    positionX: 0, positionY: 0, positionZ: 0,
+    forwardX: 0, forwardY: 0, forwardZ: -1,
+    upX: 0, upY: 1, upZ: 0,
+  };
+  for (const [name, value] of Object.entries(defaults)) {
+    if (listener[name] instanceof AudioParam) continue;
+    try {
+      const param = ctx.createConstantSource().offset;
+      param.value = value;
+      Object.defineProperty(listener, name, { value: param, configurable: true });
+    } catch {}
+  }
+}
+
 function buildImpulse(ctx: BaseAudioContext, seconds: number, rt60: number): AudioBuffer {
   const rate = ctx.sampleRate;
   const len = Math.floor(seconds * rate);
@@ -339,6 +362,7 @@ class AudioEngine {
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctor({ latencyHint: "interactive" });
     this.nativeCtx = ctx;
+    shimListenerParams(ctx);
     const importTimeContext = Tone.getContext();
     Tone.setContext(ctx);
     void Promise.resolve()
