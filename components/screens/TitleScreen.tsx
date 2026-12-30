@@ -14,7 +14,7 @@ import {
   type SlotRect,
 } from "@/components/play/reel-geometry";
 import { buildChart, chartTiming } from "@/lib/game";
-import { getSongById, getSongPalette } from "@/lib/songs";
+import { getSongPalette, type Song } from "@/lib/songs";
 import { getPatterns, resolveChordSymbol } from "@/lib/theory";
 
 // Must match the phone media query in globals.css.
@@ -32,14 +32,56 @@ function useMedia(query: string) {
   );
 }
 
-const DEMO_SONG = "let-it-be";
-const DEMO_BARS = 8; // the verse: C G Am F C G F C
+// The demo plays six bars from the app's own K-Ballad Lick: a turnaround
+// through extended and altered chords that lands on a 6/9 tonic, so the
+// ring shows the voicings the instrument can reach, not four triads.
+const DEMO_SONG: Song = {
+  id: "title-demo",
+  title: "Turnaround",
+  artist: "AirSynth",
+  rootKey: "C",
+  scaleType: "major",
+  bpm: 72,
+  sections: [
+    {
+      id: "turnaround",
+      label: "Turnaround",
+      phrases: [["Em7"], ["A7b9"], ["Dm11"], ["G13b9"], ["Csus4"], ["C6/9"]],
+    },
+  ],
+  structure: ["turnaround"],
+};
 const BAR_MS = 1700;
 const REACH_MS = 460; // the hand arrives, then the chord sounds
 const STEP_MS = BAR_MS / 8;
 const PATTERN_KEYS = ["q", "w", "e", "r"] as const;
 const noTime = () => 0;
 const noop = () => {};
+
+// Largest badge scale, and the radius for it, at which n badges clear the
+// hub, the rim and each other on a round ring.
+function fitRing(g: ReturnType<typeof computeReelGeometry>, badge: { w: number; h: number }, n: number) {
+  const fits = (r: number, k: number) => {
+    const w = (badge.w * k) / 2;
+    const h = (badge.h * k) / 2;
+    const at = Array.from({ length: n }, (_, i) => itemPosition(i, n, r));
+    for (let i = 0; i < n; i++) {
+      const { dx, dy } = at[i];
+      if (Math.hypot(Math.abs(dx) + w, Math.abs(dy) + h) > g.outer - 5) return false;
+      if (Math.hypot(Math.max(0, Math.abs(dx) - w), Math.max(0, Math.abs(dy) - h)) < g.dead + 4) return false;
+      for (let j = i + 1; j < n; j++) {
+        if (Math.abs(dx - at[j].dx) < 2 * w + 4 && Math.abs(dy - at[j].dy) < 2 * h + 4) return false;
+      }
+    }
+    return true;
+  };
+  for (let k = g.itemScale; k >= 0.5; k -= 0.03) {
+    const ok: number[] = [];
+    for (let r = g.outer; r > g.dead; r -= 1) if (fits(r, k)) ok.push(r);
+    if (ok.length) return { ...g, itemScale: k, itemR: ok[Math.floor(ok.length / 2)] };
+  }
+  return { ...g, itemR: Math.min(g.itemR, g.outer - (badge.w * g.itemScale) / 2 - 8) };
+}
 
 export function TitleScreen({ onStart }: { onStart: () => void }) {
   return (
@@ -60,7 +102,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
 }
 
 // The right half of the title is the instrument itself: the play screen's
-// lane, chord ring, badges and pattern chips, on the first verse of Let It Be,
+// lane, chord ring, badges and pattern chips, on a six-chord jazz turnaround,
 // played by a scripted right hand (the accent cursor) and left-hand shapes.
 // It is silent (sound needs the Start tap) and inert; under reduced motion it
 // holds on the first chord.
@@ -69,10 +111,10 @@ function TitleDemo() {
   const reduce = useMedia(REDUCE_QUERY);
 
   const { chart, slots, symbols, timing } = useMemo(() => {
-    const song = getSongById(DEMO_SONG)!;
+    const song = DEMO_SONG;
     const palette = getSongPalette(song);
     return {
-      chart: buildChart(song).slice(0, DEMO_BARS),
+      chart: buildChart(song),
       slots: palette.map((sym) => resolveChordSymbol(sym)),
       symbols: palette,
       timing: chartTiming(song.bpm ?? 100),
@@ -129,14 +171,23 @@ function TitleDemo() {
   const geo = useMemo(
     () => {
       if (!slot || slot.w <= 0 || slot.h <= 0) return null;
-      // Always a circle here, and the badges stay inside its rim (the play
-      // screen may flatten the ring on a phone; a title picture should not).
+      // Always a circle here (the play screen may flatten the ring on a
+      // phone; a title picture should not). Six long chord names have to sit
+      // between the hub and the rim without touching either or each other,
+      // so find the largest badge scale that fits and centre the badges in
+      // the room that scale leaves.
       const badge = estimateBadge(slots, phone);
       const g = computeReelGeometry(slot, slots.length, badge, false, reelGrow(slot, phone));
-      return { ...g, itemR: Math.min(g.itemR, g.outer - (badge.w * g.itemScale) / 2 - 8) };
+      return fitRing(g, badge, slots.length);
     },
     [slot, slots, phone],
   );
+
+  // The hub names the sounding chord. Size it for the longest name so it
+  // stays inside the hub on a small ring and does not jump between chords.
+  const hubChars = Math.max(...symbols.map((sym) => prettyChordSymbol(sym).length));
+  const hubSize = geo ? Math.min(phone ? 26 : 40, (geo.dead * 2 - 16) / (hubChars * 0.66)) : undefined;
+  const hubRoom = geo ? geo.dead >= 52 : false;
 
   const heldIndex = symbols.indexOf(chart[held].symbol);
   const reachIndex = symbols.indexOf(chart[bar].symbol);
@@ -175,8 +226,8 @@ function TitleDemo() {
           )}
           hub={
             <div className="as-hub">
-              <span className="as-hub-chord">{prettyChordSymbol(chart[held].symbol)}</span>
-              <span className="as-hub-small">Next {prettyChordSymbol(chart[(held + 1) % chart.length].symbol)}</span>
+              <span className="as-hub-chord" style={{ fontSize: hubSize }}>{prettyChordSymbol(chart[held].symbol)}</span>
+              {hubRoom && <span className="as-hub-small">Next {prettyChordSymbol(chart[(held + 1) % chart.length].symbol)}</span>}
             </div>
           }
         />

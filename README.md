@@ -68,7 +68,7 @@ One visual language, "a chord chart you can play": flat paper, ink keylines and 
 - Accent means the chord to play, the primary action, or a Perfect. Ink fill means held or selected. Nothing else is coloured.
 - A 1.5px ink keyline marks anything pressable or selected; 1px hairlines divide. Corners are 4, 8 or 12px.
 - Type is Instrument Sans, with Geist Mono for numbers.
-- No photographs, gradients, glows, blur or grain. The title screen shows the instrument itself: the real lane, chord ring and pattern chips playing the first bars of Let It Be (`components/screens/TitleScreen.tsx`), silent and static under reduced motion.
+- No photographs, gradients, glows, blur or grain. The title screen shows the instrument itself: the real lane, chord ring and pattern chips playing a six-chord jazz turnaround taken from the K-Ballad Lick (`components/screens/TitleScreen.tsx`), silent and static under reduced motion.
 - Motion only where it explains something (the lane scrolling, the pointing hand, the beat). Reduced motion turns it off.
 
 The only generated images left are the eight left-hand gesture line drawings in `public/art/gestures/`, used as masks and tinted by CSS. They are built from `assets/art/masters/gestures-sheet.webp` by `scripts/process-art.mjs` (bump `ART_VERSION` in `lib/art.ts` when they change). The older photographic masters stay in `assets/art/masters/` but are not shipped.
